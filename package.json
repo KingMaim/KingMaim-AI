@@ -1,0 +1,23 @@
+{
+  "name": "kingmaim-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@heyputer/puter.js": "^2.6.5",
+    "@supabase/supabase-js": "^2.86.0",
+    "lucide-react": "^0.555.0",
+    "next": "^15.5.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.1",
+    "eslint-config-next": "^15.5.6"
+  }
+}
