@@ -1,15 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, CircleHelp, Crown, LogOut, Menu, MessageSquarePlus, Paperclip, PanelLeftClose, PanelLeftOpen, Settings2, Sparkles, UserRound, X } from "lucide-react";
+import {
+  ArrowUp, Bell, CalendarDays, Check, ChevronDown, Chrome, Clock3, Crown,
+  File, FileText, Folder, Grid2X2, HardDrive, Image, Laptop, LockKeyhole,
+  LogOut, Maximize2, Menu, MessageSquare, Minus, Monitor, MoreHorizontal,
+  Music2, PanelLeft, Power, Search, Settings, ShieldCheck, Sparkles,
+  Square, Trash2, UserRound, Wifi, X
+} from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 
-const MODEL = "perplexity/sonar-pro";
-const starterPrompts = [
-  { title: "Explain something", prompt: "Explain a difficult topic in simple, clear language." },
-  { title: "Help me create", prompt: "Help me brainstorm and build a creative project." },
-  { title: "Write something", prompt: "Help me write something polished and engaging." },
-  { title: "Solve a problem", prompt: "Help me think through a problem step by step." },
+const APPS = [
+  { id: "kingmaim", name: "KingMaim-AI", icon: Crown, color: "gold", description: "Your personal AI assistant" },
+  { id: "explorer", name: "File Explorer", icon: Folder, color: "blue", description: "Browse your virtual files" },
+  { id: "browser", name: "NDY Browser", icon: Chrome, color: "cyan", description: "Explore the web" },
+  { id: "settings", name: "Settings", icon: Settings, color: "slate", description: "Personalize NDY-OS" },
+  { id: "notepad", name: "Notepad", icon: FileText, color: "teal", description: "A simple text editor" },
+  { id: "photos", name: "Photos", icon: Image, color: "purple", description: "Your picture library" },
+  { id: "music", name: "Media Player", icon: Music2, color: "pink", description: "Your media library" },
+  { id: "recycle", name: "Recycle Bin", icon: Trash2, color: "slate", description: "Recently deleted items" }
 ];
 
 function getSupabase() {
@@ -17,284 +26,220 @@ function getSupabase() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   return url && key ? createClient(url, key) : null;
 }
-
-function responseText(response) {
-  if (typeof response === "string") return response;
-  const content = response?.message?.content ?? response?.content ?? response?.text;
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) return content.map((part) => part.text ?? "").join("\n");
-  return "I received a response, but couldn't read its text. Please try again.";
+function getClock() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+function getDate() {
+  return new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 }
 
-export default function Home() {
+function AppIcon({ app, size = 22 }) {
+  const Icon = app.icon;
+  return <span className={"app-icon app-icon-" + app.color}><Icon size={size} strokeWidth={1.8} /></span>;
+}
+
+function KingMaimApp({ user, onSignIn }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [puterReady, setPuterReady] = useState(false);
+  const [notice, setNotice] = useState("");
+  const bottomRef = useRef(null);
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+
+  async function sendMessage(value) {
+    const prompt = (value || input).trim();
+    if (!prompt || busy) return;
+    setInput("");
+    setNotice("");
+    const transcript = [...messages, { role: "user", content: prompt }];
+    setMessages(transcript);
+    setBusy(true);
+    try {
+      const { puter } = await import("@heyputer/puter.js");
+      const answer = await puter.ai.chat(transcript, { model: "perplexity/sonar-pro" });
+      setPuterReady(true);
+      const raw = answer?.message?.content ?? answer?.content ?? answer?.text ?? answer;
+      const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p) => p.text || "").join("\n") : JSON.stringify(raw);
+      setMessages((old) => [...old, { role: "assistant", content }]);
+    } catch (error) {
+      setMessages((old) => [...old, { role: "assistant", content: "I couldn't connect to the AI service. Please try again, and complete any Puter sign-in prompt if one appears." }]);
+      setNotice(error?.message || "Puter.js could not complete the request.");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="ai-app">
+      <div className="ai-toolbar">
+        <div className="ai-brand"><span className="ai-brand-mark"><Crown size={17} /></span><div><b>KingMaim-AI</b><small>Your intelligence, amplified</small></div></div>
+        <div className="ai-toolbar-right"><span className={"ai-status " + (puterReady ? "ready" : "")}></span>{puterReady ? "AI connected" : "Puter AI"}<button className="ai-account" onClick={onSignIn}>{user ? <UserRound size={15} /> : "Sign in"}</button></div>
+      </div>
+      <div className="ai-content">
+        {messages.length === 0 ? <div className="ai-welcome">
+          <div className="ai-glow"><Crown size={30} /></div>
+          <span className="ai-kicker"><Sparkles size={13} /> NDY-OS INTELLIGENCE</span>
+          <h2>What are we<br /><em>making possible?</em></h2>
+          <p>Your ideas deserve a powerful mind. Ask, create, research, and build with KingMaim.</p>
+          <div className="ai-suggestions">
+            {["Help me plan a project", "Explain a complex topic", "Write something creative", "Brainstorm a business idea"].map((v) => <button key={v} onClick={() => sendMessage(v)}><Sparkles size={14} />{v}<ArrowUp size={14} /></button>)}
+          </div>
+        </div> : <div className="ai-thread">
+          {messages.map((m, i) => <div className={"ai-message ai-message-" + m.role} key={i}><span className="ai-message-avatar">{m.role === "assistant" ? <Crown size={15} /> : <UserRound size={15} />}</span><div><b>{m.role === "assistant" ? "KingMaim AI" : "You"}</b><p>{m.content}</p></div></div>)}
+          {busy && <div className="ai-thinking"><span></span><span></span><span></span> KingMaim is thinking</div>}
+          <div ref={bottomRef} />
+        </div>}
+      </div>
+      {notice && <div className="ai-notice">{notice}</div>}
+      <form className="ai-composer" onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
+        <textarea rows={1} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }} placeholder="Ask KingMaim anything..." />
+        <div className="ai-composer-bottom"><span>Powered by Puter.js · AI can make mistakes</span><button disabled={!input.trim() || busy} aria-label="Send message">{busy ? <span className="mini-spinner" /> : <ArrowUp size={18} />}</button></div>
+      </form>
+    </div>
+  );
+}
+
+function ExplorerApp() {
+  const [folder, setFolder] = useState("Home");
+  const items = folder === "Home"
+    ? [{ name: "Documents", type: "folder", detail: "Personal documents" }, { name: "Pictures", type: "folder", detail: "Image library" }, { name: "Music", type: "folder", detail: "Audio library" }, { name: "Desktop", type: "folder", detail: "Desktop items" }, { name: "Welcome to NDY-OS.txt", type: "file", detail: "2 KB · Text document" }]
+    : [{ name: "Welcome to NDY-OS.txt", type: "file", detail: "2 KB · Text document" }];
+  return <div className="explorer-app"><aside><b>Quick access</b>{["Home", "Desktop", "Documents", "Pictures", "Music", "Downloads"].map((x) => <button className={folder === x ? "selected" : ""} key={x} onClick={() => setFolder(x)}><Folder size={15} />{x}</button>}</aside><section><div className="explorer-path"><ChevronDown size={14} /> NDY-OS <span>/</span> {folder}</div><div className="explorer-items">{items.map((x) => <button key={x.name}><span className={x.type === "folder" ? "folder-art" : "file-art"}>{x.type === "folder" ? <Folder size={26} /> : <FileText size={25} />}</span><b>{x.name}</b><small>{x.detail}</small></button>)}</div></section></div>;
+}
+
+function SettingsApp() {
+  const [accent, setAccent] = useState("Gold");
+  const [dark, setDark] = useState(true);
+  return <div className="settings-app"><aside><div className="settings-user"><span><UserRound size={20} /></span><b>NDY User</b><small>Local virtual account</small></div>{["System", "Personalization", "Apps", "Accounts", "Privacy & security", "Windows Update"].map((x) => <button key={x} className={x === "Personalization" ? "selected" : ""}><Settings size={14} />{x}</button>)}</aside><section><span className="settings-eyebrow">PERSONALIZATION</span><h2>Make NDY-OS yours</h2><p>Customize the look and feel of your virtual desktop.</p><div className="settings-card"><b>Choose your mode</b><div className="mode-options"><button className={dark ? "chosen" : ""} onClick={() => setDark(true)}><span className="mode-preview dark-preview"></span>Dark</button><button className={!dark ? "chosen" : ""} onClick={() => setDark(false)}><span className="mode-preview light-preview"></span>Light</button></div></div><div className="settings-card"><b>Accent color</b><div className="accent-options">{["Gold", "Blue", "Violet", "Emerald"].map((x) => <button key={x} className={"accent-" + x.toLowerCase() + (accent === x ? " chosen" : "")} onClick={() => setAccent(x)} aria-label={x}></button>)}</div><small>Selected: {accent}</small></div><div className="settings-card"><b>About NDY-OS</b><p>NDY-OS Virtual Desktop · Version 1.0 · Web edition</p></div></section></div>;
+}
+
+function BrowserApp() {
+  const [url, setUrl] = useState("https://www.google.com");
+  const [submitted, setSubmitted] = useState("https://www.google.com");
+  return <div className="browser-app"><form onSubmit={(e) => { e.preventDefault(); setSubmitted(url.startsWith("http") ? url : "https://" + url); }}><LockKeyhole size={14} /><input value={url} onChange={(e) => setUrl(e.target.value)} /><button>Go</button></form><div className="browser-placeholder"><Chrome size={42} /><h3>NDY Browser</h3><p>Enter a web address above to continue.</p><a href={submitted} target="_blank" rel="noreferrer">Open {submitted} in a new tab ↗</a></div></div>;
+}
+
+function NotepadApp() {
+  const [value, setValue] = useState("Welcome to NDY-OS.\n\nThis is your virtual desktop workspace.\nStart writing something...");
+  return <textarea className="notepad-app" value={value} onChange={(e) => setValue(e.target.value)} spellCheck="false" />;
+}
+
+export default function Home() {
+  const [windows, setWindows] = useState([]);
+  const [active, setActive] = useState(null);
+  const [startOpen, setStartOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [clock, setClock] = useState(getClock());
+  const [date, setDate] = useState(getDate());
+  const [context, setContext] = useState(null);
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [conversationId, setConversationId] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [notice, setNotice] = useState("");
-  const bottomRef = useRef(null);
+  const [authBusy, setAuthBusy] = useState(false);
   const supabase = useRef(null);
+  const drag = useRef(null);
 
   useEffect(() => {
+    const tick = () => { setClock(getClock()); setDate(getDate()); };
+    tick();
+    const timer = setInterval(tick, 15000);
     supabase.current = getSupabase();
-    if (!supabase.current) {
-      setNotice("Add your Supabase URL and anon key to .env.local to enable accounts and saved chats.");
-      return;
+    if (supabase.current) {
+      supabase.current.auth.getSession().then(({ data }) => setUser(data.session?.user || null));
+      const { data: listener } = supabase.current.auth.onAuthStateChange((_event, session) => setUser(session?.user || null));
+      return () => { clearInterval(timer); listener.subscription.unsubscribe(); };
     }
-    supabase.current.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
-    const { data: listener } = supabase.current.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-    return () => listener.subscription.unsubscribe();
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy]);
-
-  useEffect(() => {
-    if (!user || !supabase.current) return;
-    loadHistory();
-  }, [user]);
-
-  async function loadHistory() {
-    const { data, error } = await supabase.current
-      .from("conversations").select("id,title,updated_at")
-      .order("updated_at", { ascending: false }).limit(30);
-    if (!error) setHistory(data ?? []);
-  }
-
-  async function openConversation(id) {
-    if (!supabase.current || !user) return;
-    const { data, error } = await supabase.current
-      .from("messages").select("id,role,content,created_at")
-      .eq("conversation_id", id).order("created_at", { ascending: true });
-    if (error) {
-      setNotice("Couldn't load that conversation. Check that the Supabase SQL setup has been run.");
-      return;
+    function move(e) {
+      if (!drag.current) return;
+      const d = drag.current;
+      setWindows((old) => old.map((w) => w.id === d.id ? { ...w, x: Math.max(0, d.x + e.clientX - d.mx), y: Math.max(0, d.y + e.clientY - d.my) } : w));
     }
-    setConversationId(id);
-    setMessages((data ?? []).map((item) => ({ role: item.role, content: item.content })));
-  }
+    function up() { drag.current = null; }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, []);
 
-  function newChat() {
-    setMessages([]);
-    setConversationId(null);
-    setInput("");
-  }
-
-  async function saveMessage(id, role, content) {
-    if (!supabase.current || !user || !id) return;
-    const { error } = await supabase.current.from("messages").insert({
-      conversation_id: id, user_id: user.id, role, content,
-    });
-    if (error) setNotice("Your reply worked, but saving failed. Check the Supabase SQL setup.");
-  }
-
-  async function ensureConversation(firstMessage) {
-    if (conversationId) return conversationId;
-    if (!supabase.current || !user) return null;
-    const title = firstMessage.slice(0, 60);
-    const { data, error } = await supabase.current.from("conversations")
-      .insert({ user_id: user.id, title }).select("id").single();
-    if (error) {
-      setNotice("Chat is working, but couldn't create a saved conversation. Run the Supabase SQL setup.");
-      return null;
+  function openApp(id) {
+    setStartOpen(false); setSearchOpen(false); setContext(null);
+    const found = windows.find((w) => w.id === id);
+    if (found) {
+      setWindows((old) => old.map((w) => w.id === id ? { ...w, minimized: false } : w));
+      setActive(id); return;
     }
-    setConversationId(data.id);
-    return data.id;
+    const app = APPS.find((a) => a.id === id);
+    if (!app) return;
+    const offset = windows.length * 24;
+    setWindows((old) => [...old, { id, title: app.name, x: Math.max(35, 170 + offset), y: Math.max(35, 70 + offset), width: id === "kingmaim" ? 900 : 780, height: id === "kingmaim" ? 650 : 560, minimized: false, maximized: false }]);
+    setActive(id);
   }
-
-  async function sendMessage(text = input) {
-    const prompt = text.trim();
-    if (!prompt || busy) return;
-    setInput("");
-    setNotice("");
-    const userMessage = { role: "user", content: prompt };
-    const nextMessages = [...messages, userMessage];
-    setMessages(nextMessages);
-    setBusy(true);
-
-    try {
-      const { puter } = await import("@heyputer/puter.js");
-      setPuterReady(true);
-      const transcript = nextMessages.map((item) => ({
-        role: item.role,
-        content: item.content,
-      }));
-      const answer = await puter.ai.chat(transcript, { model: MODEL });
-      const content = responseText(answer);
-      setMessages((current) => [...current, { role: "assistant", content }]);
-
-      const id = await ensureConversation(prompt);
-      if (id) {
-        await saveMessage(id, "user", prompt);
-        await saveMessage(id, "assistant", content);
-        await loadHistory();
-      }
-    } catch (error) {
-      setMessages((current) => [...current, {
-        role: "assistant",
-        content: "I couldn't reach the AI service. Please check your connection and try again. If this is your first time, make sure Puter.js can open its sign-in prompt.",
-      }]);
-      setNotice(error?.message || "Puter.js couldn't complete the request.");
-    } finally {
-      setBusy(false);
-    }
+  function closeWindow(id) { setWindows((old) => old.filter((w) => w.id !== id)); if (active === id) setActive(null); }
+  function minimizeWindow(id) { setWindows((old) => old.map((w) => w.id === id ? { ...w, minimized: true } : w)); setActive(null); }
+  function maximizeWindow(id) { setWindows((old) => old.map((w) => w.id === id ? { ...w, maximized: !w.maximized } : w)); setActive(id); }
+  function beginDrag(e, w) {
+    if (e.button !== 0 || w.maximized) return;
+    drag.current = { id: w.id, mx: e.clientX, my: e.clientY, x: w.x, y: w.y };
+    setActive(w.id);
   }
-
-  async function handleAuth(event) {
-    event.preventDefault();
-    if (!supabase.current) return;
-    setAuthBusy(true);
-    setAuthMessage("");
-    const action = authMode === "signin"
-      ? supabase.current.auth.signInWithPassword({ email, password })
-      : supabase.current.auth.signUp({ email, password });
-    const { error } = await action;
-    setAuthMessage(error?.message ?? (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
+  async function handleAuth(e) {
+    e.preventDefault();
+    if (!supabase.current) { setAuthMessage("Add your Supabase project URL and anon key to the deployment environment first."); return; }
+    setAuthBusy(true); setAuthMessage("");
+    const result = authMode === "signin"
+      ? await supabase.current.auth.signInWithPassword({ email, password })
+      : await supabase.current.auth.signUp({ email, password });
+    setAuthMessage(result.error?.message || (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
     setAuthBusy(false);
-    if (!error && authMode === "signin") setAuthOpen(false);
+    if (!result.error && authMode === "signin") setAuthOpen(false);
   }
-
-  async function signOut() {
-    await supabase.current?.auth.signOut();
-    setUser(null);
-    setHistory([]);
-    newChat();
+  function renderApp(id) {
+    if (id === "kingmaim") return <KingMaimApp user={user} onSignIn={() => setAuthOpen(true)} />;
+    if (id === "explorer") return <ExplorerApp />;
+    if (id === "settings") return <SettingsApp />;
+    if (id === "browser") return <BrowserApp />;
+    if (id === "notepad") return <NotepadApp />;
+    if (id === "recycle") return <div className="empty-app"><Trash2 size={40} /><h3>Recycle Bin is empty</h3><p>Deleted items will appear here.</p></div>;
+    if (id === "photos") return <div className="empty-app"><Image size={40} /><h3>Your photos, in one place</h3><p>Your virtual Pictures folder is ready for files.</p></div>;
+    if (id === "music") return <div className="empty-app"><Music2 size={40} /><h3>Media Player</h3><p>Your music and videos will appear here.</p></div>;
+    return null;
   }
 
   return (
-    <main className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
-        <div className="brand-row">
-          <div className="brand-mark"><Crown size={19} strokeWidth={2.2} /></div>
-          {sidebarOpen && <span className="brand-name">KingMaim <b>AI</b></span>}
-          <button className="icon-button sidebar-toggle" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle sidebar">
-            {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
-          </button>
+    <main className="os-desktop" onContextMenu={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); setContext({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (e.target === e.currentTarget) { setStartOpen(false); setSearchOpen(false); setContext(null); } }}>
+      <div className="wallpaper-orb orb-one"></div><div className="wallpaper-orb orb-two"></div><div className="wallpaper-grid"></div>
+      <div className="desktop-brand"><span className="ndy-symbol"><Monitor size={16} /></span><span>NDY-OS</span><i>VIRTUAL DESKTOP</i></div>
+      <div className="desktop-icons">
+        {APPS.map((app) => <button className="desktop-icon" key={app.id} onDoubleClick={() => openApp(app.id)} onClick={() => setActive(null)} title={"Double-click to open " + app.name}><AppIcon app={app} size={25} /><span>{app.name}</span></button>)}
+      </div>
+      <div className="desktop-windows">
+        {windows.map((w) => !w.minimized && <section key={w.id} className={"os-window " + (active === w.id ? "window-active" : "") + (w.maximized ? " window-maximized" : "")} style={w.maximized ? {} : { left: w.x, top: w.y, width: "min(" + w.width + "px, calc(100vw - 40px))", height: "min(" + w.height + "px, calc(100dvh - 110px))" }} onMouseDown={() => setActive(w.id)}>
+          <header className="window-titlebar" onPointerDown={(e) => beginDrag(e, w)}><div className="window-title"><AppIcon app={APPS.find((a) => a.id === w.id)} size={15} /><span>{w.title}</span></div><div className="window-controls"><button onClick={() => minimizeWindow(w.id)} aria-label="Minimize"><Minus size={14} /></button><button onClick={() => maximizeWindow(w.id)} aria-label="Maximize"><Square size={12} /></button><button className="window-close" onClick={() => closeWindow(w.id)} aria-label="Close"><X size={15} /></button></div></header>
+          <div className="window-content">{renderApp(w.id)}</div>
+        </section>)}
+      </div>
+      {context && <div className="desktop-context" style={{ left: context.x, top: context.y }} onClick={(e) => e.stopPropagation()}>{["View", "Sort by", "Refresh", "New folder", "Personalize"].map((x) => <button key={x} onClick={() => { setContext(null); if (x === "Personalize") openApp("settings"); }}>{x}</button>)}</div>}
+      {searchOpen && <div className="search-panel"><div className="search-input"><Search size={17} /><input autoFocus placeholder="Search apps, settings and files" value={searchText} onChange={(e) => setSearchText(e.target.value)} /><button onClick={() => setSearchOpen(false)}><X size={16} /></button></div><small>TOP APPS</small>{APPS.filter((a) => a.name.toLowerCase().includes(searchText.toLowerCase())).map((a) => <button className="search-result" key={a.id} onClick={() => openApp(a.id)}><AppIcon app={a} size={20} /><span>{a.name}</span><ArrowUp size={13} /></button>)}</div>}
+      {startOpen && <div className="start-panel"><div className="start-search" onClick={() => { setStartOpen(false); setSearchOpen(true); }}><Search size={16} /><span>Search for anything</span></div><div className="start-section-heading"><b>Pinned</b><button onClick={() => { setStartOpen(false); setSearchOpen(true); }}>All apps <ChevronDown size={13} /></button></div><div className="pinned-grid">{APPS.slice(0, 8).map((app) => <button key={app.id} onClick={() => openApp(app.id)}><AppIcon app={app} size={23} /><span>{app.name}</span></button>)}</div><div className="start-recommended"><b>Recommended</b><div><FileText size={18} /><span><strong>Welcome to NDY-OS</strong><small>Getting started · Recently added</small></span></div></div><div className="start-footer"><span><span className="user-avatar"><UserRound size={16} /></span> {user?.email || "NDY User"}</span><button title="Power options" onClick={() => setStartOpen(false)}><Power size={17} /></button></div></div>}
+      <footer className="taskbar">
+        <div className="taskbar-center">
+          <button className={"taskbar-button start-button " + (startOpen ? "taskbar-selected" : "")} onClick={() => { setStartOpen(!startOpen); setSearchOpen(false); }} title="Start"><span className="ndy-start"><Grid2X2 size={19} /></span></button>
+          <button className="taskbar-button" onClick={() => { setSearchOpen(!searchOpen); setStartOpen(false); }} title="Search"><Search size={19} /></button>
+          <button className="taskbar-button" onClick={() => openApp("explorer")} title="File Explorer"><Folder size={20} className="task-folder" /></button>
+          <button className="taskbar-button" onClick={() => openApp("browser")} title="NDY Browser"><Chrome size={20} /></button>
+          {windows.filter((w) => w.id !== "explorer" && w.id !== "browser").map((w) => <button key={w.id} className={"taskbar-button task-open " + (active === w.id ? "taskbar-selected" : "")} onClick={() => { if (w.minimized) { setWindows((old) => old.map((x) => x.id === w.id ? { ...x, minimized: false } : x)); } setActive(w.id); }} title={w.title}><AppIcon app={APPS.find((a) => a.id === w.id)} size={18} /></button>)}
         </div>
-
-        <button className="new-chat-button" onClick={newChat} title="New chat">
-          <MessageSquarePlus size={18} /> {sidebarOpen && <span>New chat</span>}
-          {sidebarOpen && <span className="shortcut">⌘ K</span>}
-        </button>
-
-        {sidebarOpen && (
-          <>
-            <div className="sidebar-label">YOUR WORKSPACE</div>
-            <div className="history-list">
-              {history.length ? history.map((item) => (
-                <button key={item.id} className={`history-item ${conversationId === item.id ? "selected" : ""}`} onClick={() => openConversation(item.id)}>
-                  <MessageSquarePlus size={15} /><span>{item.title}</span>
-                </button>
-              )) : <p className="empty-history">Your saved conversations will appear here.</p>}
-            </div>
-            <div className="sidebar-bottom">
-              <div className="plan-card">
-                <div className="plan-icon"><Sparkles size={16} /></div>
-                <div><strong>KingMaim AI</strong><small>Your ideas, amplified.</small></div>
-              </div>
-              <button className="account-button" onClick={() => user ? signOut() : setAuthOpen(true)}>
-                <div className="avatar"><UserRound size={16} /></div>
-                <span>{user ? user.email : "Sign in / Create account"}</span>
-                {user ? <LogOut size={15} /> : <ChevronDown size={15} />}
-              </button>
-            </div>
-          </>
-        )}
-      </aside>
-
-      <section className="main-panel">
-        <header className="topbar">
-          <div className="topbar-left">
-            {!sidebarOpen && <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Open sidebar"><Menu size={19} /></button>}
-            <span className="mobile-brand"><Crown size={17} /> KingMaim AI</span>
-            <button className="model-pill"><span className="status-dot" /> Sonar Pro <ChevronDown size={14} /></button>
-          </div>
-          <div className="topbar-right">
-            <span className="connection-label">{puterReady ? "AI ready" : "AI workspace"}</span>
-            <button className="icon-button" onClick={() => setAuthOpen(true)} aria-label="Account settings"><Settings2 size={18} /></button>
-          </div>
-        </header>
-
-        <div className="chat-scroll">
-          {messages.length === 0 ? (
-            <div className="welcome">
-              <div className="welcome-orb"><Crown size={29} /></div>
-              <div className="eyebrow"><Sparkles size={13} /> YOUR AI, YOUR WORKSPACE</div>
-              <h1>What can we<br /><span>make possible?</span></h1>
-              <p className="welcome-copy">Ask anything. Explore ideas. Get things done.<br />Welcome to KingMaim AI.</p>
-              <div className="prompt-grid">
-                {starterPrompts.map((item) => (
-                  <button key={item.title} className="prompt-card" onClick={() => sendMessage(item.prompt)}>
-                    <span>{item.title}</span><ArrowUp size={16} />
-                    <small>{item.prompt}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="message-list">
-              {messages.map((message, index) => (
-                <article key={index} className={`message message-${message.role}`}>
-                  <div className="message-avatar">{message.role === "assistant" ? <Crown size={16} /> : <UserRound size={16} />}</div>
-                  <div className="message-body">
-                    <div className="message-author">{message.role === "assistant" ? "KingMaim AI" : "You"}</div>
-                    <div className="message-content">{message.content}</div>
-                  </div>
-                </article>
-              ))}
-              {busy && <div className="typing"><span /><span /><span /> <small>KingMaim is thinking</small></div>}
-              <div ref={bottomRef} />
-            </div>
-          )}
-        </div>
-
-        <div className="composer-wrap">
-          {notice && <div className="notice"><CircleHelp size={14} /> {notice} <button onClick={() => setNotice("")}><X size={13} /></button></div>}
-          <form className="composer" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}>
-            <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
-            }} placeholder="Message KingMaim AI..." rows={1} aria-label="Message KingMaim AI" />
-            <div className="composer-tools">
-              <div className="composer-hint"><Paperclip size={15} /><span>AI can make mistakes. Verify important information.</span></div>
-              <button className="send-button" type="submit" disabled={!input.trim() || busy} aria-label="Send message">
-                {busy ? <span className="send-spinner" /> : <ArrowUp size={19} />}
-              </button>
-            </div>
-          </form>
-          <div className="footer-note">Powered by Puter.js <span>·</span> Built for big ideas</div>
-        </div>
-      </section>
-
-      {authOpen && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false); }}>
-          <form className="auth-modal" onSubmit={handleAuth}>
-            <button type="button" className="modal-close icon-button" onClick={() => setAuthOpen(false)}><X size={18} /></button>
-            <div className="welcome-orb small-orb"><Crown size={22} /></div>
-            <h2>{authMode === "signin" ? "Welcome back" : "Create your account"}</h2>
-            <p>Sign in to keep your KingMaim AI conversations saved.</p>
-            <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required placeholder="you@example.com" /></label>
-            <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} placeholder="At least 6 characters" /></label>
-            {authMessage && <div className="auth-message">{authMessage}</div>}
-            <button className="auth-submit" disabled={authBusy}>{authBusy ? "Please wait..." : authMode === "signin" ? "Sign in" : "Create account"}</button>
-            <button type="button" className="auth-switch" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthMessage(""); }}>
-              {authMode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
-            </button>
-          </form>
-        </div>
-      )}
+        <div className="system-tray"><button className="tray-status" title="Network"><Wifi size={15} /><span className="tray-volume">◖</span></button><button className="tray-clock" onClick={() => setSearchOpen(!searchOpen)}><span>{clock}</span><small>{date}</small></button><button className="tray-notify" title="Notifications"><Bell size={15} /></button></div>
+      </footer>
+      {authOpen && <div className="auth-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setAuthOpen(false); }}><form className="auth-dialog" onSubmit={handleAuth}><button type="button" className="auth-x" onClick={() => setAuthOpen(false)}><X size={17} /></button><span className="auth-logo"><Crown size={24} /></span><h2>{authMode === "signin" ? "Welcome back" : "Create your account"}</h2><p>Sign in to your KingMaim AI workspace.</p><label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label><label>Password<input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>{authMessage && <small className="auth-message">{authMessage}</small>}<button className="auth-submit" disabled={authBusy}>{authBusy ? "Please wait..." : authMode === "signin" ? "Sign in" : "Create account"}</button><button type="button" className="auth-switch" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthMessage(""); }}>{authMode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}</button></form></div>}
+      <div className="desktop-watermark">NDY-OS <span>·</span> A new way to work</div>
     </main>
   );
 }
