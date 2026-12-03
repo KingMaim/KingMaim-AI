@@ -1,42 +1,88 @@
-# KingMaim AI
+# KingMaim AI · NDY-OS
 
-A dark, gold-accented AI chat workspace built with Next.js, Puter.js, and Supabase.
+KingMaim AI is the preinstalled AI assistant inside NDY-OS, a browser-based virtual desktop built with Next.js. The assistant uses Puter.js for AI access and Supabase for optional accounts and private chat history.
 
-## Starter features
+## What is included
 
-- Chat interface powered by Puter.js
-- Default AI model: `perplexity/sonar-pro`
-- Supabase email/password sign-in and account creation
-- Private conversation history for signed-in users
-- Responsive desktop and mobile layout
-- No Perplexity API key is required; Puter.js handles the AI connection
+- NDY-OS desktop interface with a Start menu, taskbar, movable app windows, and responsive mobile layout
+- KingMaim AI chat powered by Puter.js and the Perplexity Sonar model
+- Optional Supabase email/password accounts and private conversation history
+- Virtual File Explorer, NDY Browser launcher, Settings, Notepad, Photos, Media Player, and Recycle Bin interface
+
+**Important:** NDY-OS is a web app that simulates a desktop environment. It is not a replacement for Windows/macOS and cannot run native PC programs or freely access the computer's physical files. Some included system apps are currently interface prototypes.
 
 ## Requirements
 
 - Node.js 20.9 or newer
-- A Supabase project
-- A Puter account for AI access
+- npm
+- A modern browser
+- A Supabase project (only needed for sign-in and saved chat history)
 
-## Run locally
+Puter.js does not require you to create or store a Perplexity API key. When you first send a message, Puter may ask you to sign in and may apply its user-pays usage model.
 
-1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env.local` and enter your Supabase project URL and anon/publishable key.
-3. In Supabase, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and run it.
-4. In Supabase Authentication settings, configure your allowed site URL and email confirmation preferences.
-5. Start the app: `npm run dev`
-6. Open http://localhost:3000.
+## Start it on your computer
 
-## Notes
+1. Install Node.js from https://nodejs.org/ (choose the LTS release).
+2. Open a terminal (PowerShell on Windows, Terminal on macOS, or your Linux terminal).
+3. Clone the repository and enter its folder:
 
-- Puter.js runs in the browser. The first AI request may ask the user to authenticate with Puter.
-- Puter uses a user-pays model. Users may be asked to sign in to Puter and usage may be subject to Puter's policies and limits.
-- Supabase conversation history is available after the user signs into KingMaim AI.
-- Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code.
+   ```bash
+   git clone https://github.com/KingMaim/KingMaim-AI.git
+   cd KingMaim-AI
+   ```
 
-## Next milestones
+4. Install the app packages:
 
-- Verify the app with a production build
-- Add conversation rename/delete controls
-- Add model selection and streaming responses
-- Add admin authorization, audit logging, and activity monitoring
-- Deploy the app and configure production auth redirect URLs
+   ```bash
+   npm install
+   ```
+
+5. Configure Supabase. Copy `.env.example` to `.env.local` and fill in your Supabase project URL and anon/publishable key:
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY
+   ```
+
+   You can find these in your Supabase project's API settings. These are browser-side public values; **never** put a Supabase service-role key in this file.
+
+6. In the Supabase Dashboard, open **SQL Editor** and run the SQL in `supabase/schema.sql`. This creates the chat tables and user-only security policies.
+7. In Supabase **Authentication → URL Configuration**, set your local site URL to `http://localhost:3000`. Adjust email confirmation settings to your preference.
+8. Start NDY-OS:
+
+   ```bash
+   npm run dev
+   ```
+
+9. Open http://localhost:3000 in your browser. The NDY-OS desktop loads; open **KingMaim-AI** from the desktop or Start menu.
+
+### If you are using Android only
+
+The development server needs to run on a computer or hosted development environment. For a simple phone-only setup, deploy the repository to a hosting service such as Vercel (see below), then open the deployed website in Chrome. You can use Chrome's **Add to Home screen** option to make it feel app-like.
+
+## Deploy it online with Vercel
+
+1. Sign in to https://vercel.com/ using GitHub.
+2. Choose **Add New → Project**, then import `KingMaim/KingMaim-AI`.
+3. Keep the detected framework as **Next.js**.
+4. Add these environment variables in the Vercel project settings:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+5. Deploy.
+6. In Supabase **Authentication → URL Configuration**, add your Vercel production URL as the Site URL and an allowed redirect URL.
+7. Open the deployed URL and test account creation, sign-in, a Puter AI request, and chat-history saving.
+
+Do not add a Perplexity API key or a Supabase service-role key to the frontend environment.
+
+## Useful commands
+
+- `npm run dev` — start the local development server
+- `npm run lint` — run ESLint
+- `npm run build` — create a production build
+- `npm start` — serve the production build (after `npm run build`)
+
+## Current limitations / next milestones
+
+The virtual desktop and app windows are implemented, but File Explorer, Photos, Media Player, Recycle Bin, and parts of Settings are still front-end prototypes rather than full operating-system services. Notepad content is currently temporary and does not persist after its window is closed or the page reloads. The browser launcher opens a site in a new browser tab rather than embedding a full browser.
+
+Next work: persistent virtual files and settings, richer app functionality, model selection/streaming, and end-to-end deployment verification.
