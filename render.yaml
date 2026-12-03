@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: kingmaim-ai
+    runtime: node
+    plan: free
+    region: ohio
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://kszpovktxxneltaymhib.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
