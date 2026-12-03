@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "KingMaim AI",
-  description: "A personal AI workspace powered by Puter.js.",
+  title: "NDY-OS | KingMaim AI",
+  description: "A modern virtual desktop experience powered by NDY-OS and KingMaim AI.",
 };
 
 export default function RootLayout({ children }) {
