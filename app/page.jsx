@@ -98,7 +98,7 @@ function KingMaimApp({ user, onSignIn }) {
     setBusy(true);
     try {
       const { puter } = await import("@heyputer/puter.js");
-      const answer = await puter.ai.chat(transcript, { model: "perplexity/sonar-pro" });
+      const answer = await puter.ai.chat(transcript, false, { model: "perplexity/sonar" });
       setPuterReady(true);
       const raw = answer?.message?.content ?? answer?.content ?? answer?.text ?? answer;
       const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p) => p.text || "").join("\n") : JSON.stringify(raw);
@@ -237,12 +237,17 @@ export default function Home() {
     e.preventDefault();
     if (!supabase.current) { setAuthMessage("Add your Supabase project URL and anon key to the deployment environment first."); return; }
     setAuthBusy(true); setAuthMessage("");
-    const result = authMode === "signin"
-      ? await supabase.current.auth.signInWithPassword({ email, password })
-      : await supabase.current.auth.signUp({ email, password });
-    setAuthMessage(result.error?.message || (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
-    setAuthBusy(false);
-    if (!result.error && authMode === "signin") setAuthOpen(false);
+    try {
+      const result = authMode === "signin"
+        ? await supabase.current.auth.signInWithPassword({ email, password })
+        : await supabase.current.auth.signUp({ email, password });
+      setAuthMessage(result.error?.message || (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
+      if (!result.error && authMode === "signin") setAuthOpen(false);
+    } catch (error) {
+      setAuthMessage(error?.message || "Authentication failed. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
   }
   function renderApp(id) {
     if (id === "kingmaim") return <KingMaimApp user={user} onSignIn={() => setAuthOpen(true)} />;
