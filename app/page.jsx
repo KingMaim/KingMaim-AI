@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Check, ChevronDown, CircleHelp, Command, Crown, LogOut, Menu, MessageSquarePlus, Paperclip, PanelLeftClose, PanelLeftOpen, Settings2, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowUp, ChevronDown, CircleHelp, Crown, LogOut, Menu, MessageSquarePlus, Paperclip, PanelLeftClose, PanelLeftOpen, Settings2, Sparkles, UserRound, X } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
 
 const MODEL = "perplexity/sonar-pro";
@@ -104,7 +104,7 @@ export default function Home() {
   async function ensureConversation(firstMessage) {
     if (conversationId) return conversationId;
     if (!supabase.current || !user) return null;
-    const title = firstMessage.slice(0,  sixty = 60);
+    const title = firstMessage.slice(0, 60);
     const { data, error } = await supabase.current.from("conversations")
       .insert({ user_id: user.id, title }).select("id").single();
     if (error) {
