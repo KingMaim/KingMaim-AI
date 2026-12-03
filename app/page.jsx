@@ -44,9 +44,49 @@ function KingMaimApp({ user, onSignIn }) {
   const [busy, setBusy] = useState(false);
   const [puterReady, setPuterReady] = useState(false);
   const [notice, setNotice] = useState("");
+  const [history, setHistory] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
   const bottomRef = useRef(null);
+  const supabase = useRef(null);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  useEffect(() => {
+    supabase.current = getSupabase();
+    if (!user || !supabase.current) return;
+    loadHistory();
+  }, [user]);
+
+  async function loadHistory() {
+    const { data, error } = await supabase.current.from("conversations")
+      .select("id,title,updated_at").order("updated_at", { ascending: false }).limit(30);
+    if (!error) setHistory(data || []);
+  }
+  async function openHistory(id) {
+    if (!supabase.current) return;
+    const { data, error } = await supabase.current.from("messages")
+      .select("id,role,content,created_at").eq("conversation_id", id)
+      .order("created_at", { ascending: true });
+    if (error) { setNotice("Couldn't load this chat. Check the Supabase schema."); return; }
+    setConversationId(id);
+    setMessages((data || []).map((m) => ({ role: m.role, content: m.content })));
+  }
+  async function persistExchange(prompt, answer) {
+    if (!supabase.current || !user) return;
+    let id = conversationId;
+    if (!id) {
+      const { data, error } = await supabase.current.from("conversations")
+        .insert({ user_id: user.id, title: prompt.slice(0, 60) }).select("id").single();
+      if (error) { setNotice("Your answer worked, but the chat could not be saved. Check the Supabase schema."); return; }
+      id = data.id;
+      setConversationId(id);
+    }
+    const { error } = await supabase.current.from("messages").insert([
+      { conversation_id: id, user_id: user.id, role: "user", content: prompt },
+      { conversation_id: id, user_id: user.id, role: "assistant", content: answer }
+    ]);
+    if (error) setNotice("The chat worked, but saving messages failed.");
+    await loadHistory();
+  }
 
   async function sendMessage(value) {
     const prompt = (value || input).trim();
@@ -63,6 +103,7 @@ function KingMaimApp({ user, onSignIn }) {
       const raw = answer?.message?.content ?? answer?.content ?? answer?.text ?? answer;
       const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p) => p.text || "").join("\n") : JSON.stringify(raw);
       setMessages((old) => [...old, { role: "assistant", content }]);
+      await persistExchange(prompt, content);
     } catch (error) {
       setMessages((old) => [...old, { role: "assistant", content: "I couldn't connect to the AI service. Please try again, and complete any Puter sign-in prompt if one appears." }]);
       setNotice(error?.message || "Puter.js could not complete the request.");
@@ -75,7 +116,9 @@ function KingMaimApp({ user, onSignIn }) {
         <div className="ai-brand"><span className="ai-brand-mark"><Crown size={17} /></span><div><b>KingMaim-AI</b><small>Your intelligence, amplified</small></div></div>
         <div className="ai-toolbar-right"><span className={"ai-status " + (puterReady ? "ready" : "")}></span>{puterReady ? "AI connected" : "Puter AI"}<button className="ai-account" onClick={onSignIn}>{user ? <UserRound size={15} /> : "Sign in"}</button></div>
       </div>
-      <div className="ai-content">
+      <div className="ai-workspace">
+        {user && <aside className="ai-history"><button onClick={() => { setMessages([]); setConversationId(null); }}>＋ New chat</button><small>RECENT CHATS</small>{history.map((item) => <button key={item.id} className={conversationId === item.id ? "selected" : ""} onClick={() => openHistory(item.id)}><MessageSquare size={13} />{item.title}</button>)}</aside>}
+        <div className="ai-content">
         {messages.length === 0 ? <div className="ai-welcome">
           <div className="ai-glow"><Crown size={30} /></div>
           <span className="ai-kicker"><Sparkles size={13} /> NDY-OS INTELLIGENCE</span>
@@ -89,6 +132,7 @@ function KingMaimApp({ user, onSignIn }) {
           {busy && <div className="ai-thinking"><span></span><span></span><span></span> KingMaim is thinking</div>}
           <div ref={bottomRef} />
         </div>}
+        </div>
       </div>
       {notice && <div className="ai-notice">{notice}</div>}
       <form className="ai-composer" onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
