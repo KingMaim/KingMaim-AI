@@ -15,4 +15,4 @@ services:
       - key: NEXT_PUBLIC_SUPABASE_URL
         value: https://kszpovktxxneltaymhib.supabase.co
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
-        sync: false
+        value: sb_publishable_cRS0l2y1RvNf93EsTxHXmw_K23KyXK6
