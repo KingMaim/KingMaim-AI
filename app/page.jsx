@@ -261,7 +261,7 @@ export default function Home() {
       <div className="wallpaper-orb orb-one"></div><div className="wallpaper-orb orb-two"></div><div className="wallpaper-grid"></div>
       <div className="desktop-brand"><span className="ndy-symbol"><Monitor size={16} /></span><span>NDY-OS</span><i>VIRTUAL DESKTOP</i></div>
       <div className="desktop-icons">
-        {APPS.map((app) => <button className="desktop-icon" key={app.id} onDoubleClick={() => openApp(app.id)} onClick={() => setActive(null)} title={"Double-click to open " + app.name}><AppIcon app={app} size={25} /><span>{app.name}</span></button>)}
+        {APPS.map((app) => <button className="desktop-icon" key={app.id} onClick={() => openApp(app.id)} title={"Double-click to open " + app.name}><AppIcon app={app} size={25} /><span>{app.name}</span></button>)}
       </div>
       <div className="desktop-windows">
         {windows.map((w) => !w.minimized && <section key={w.id} className={"os-window " + (active === w.id ? "window-active" : "") + (w.maximized ? " window-maximized" : "")} style={w.maximized ? {} : { left: w.x, top: w.y, width: "min(" + w.width + "px, calc(100vw - 40px))", height: "min(" + w.height + "px, calc(100dvh - 110px))" }} onMouseDown={() => setActive(w.id)}>
