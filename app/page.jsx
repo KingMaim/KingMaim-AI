@@ -9,9 +9,11 @@ import {
   Square, Trash2, UserRound, Wifi, X
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
+import NickotineSynth from "./components/NickotineSynth";
 
 const APPS = [
   { id: "kingmaim", name: "KingMaim-AI", icon: Crown, color: "gold", description: "Your personal AI assistant" },
+  { id: "nickotine", name: "NICK'OTINE-SYNTH", icon: Music2, color: "cyan", description: "Professional music synthesizer" },
   { id: "explorer", name: "File Explorer", icon: Folder, color: "blue", description: "Browse your virtual files" },
   { id: "browser", name: "NDY Browser", icon: Chrome, color: "cyan", description: "Explore the web" },
   { id: "settings", name: "Settings", icon: Settings, color: "slate", description: "Personalize NDY-OS" },
@@ -222,7 +224,7 @@ export default function Home() {
     const app = APPS.find((a) => a.id === id);
     if (!app) return;
     const offset = windows.length * 24;
-    setWindows((old) => [...old, { id, title: app.name, x: Math.max(35, 170 + offset), y: Math.max(35, 70 + offset), width: id === "kingmaim" ? 900 : 780, height: id === "kingmaim" ? 650 : 560, minimized: false, maximized: false }]);
+    setWindows((old) => [...old, { id, title: app.name, x: Math.max(35, 170 + offset), y: Math.max(35, 70 + offset), width: id === "kingmaim" ? 900 : id === "nickotine" ? 1040 : 780, height: id === "kingmaim" ? 650 : id === "nickotine" ? 760 : 560, minimized: false, maximized: false }]);
     setActive(id);
   }
   function closeWindow(id) { setWindows((old) => old.filter((w) => w.id !== id)); if (active === id) setActive(null); }
@@ -251,6 +253,7 @@ export default function Home() {
   }
   function renderApp(id) {
     if (id === "kingmaim") return <KingMaimApp user={user} onSignIn={() => setAuthOpen(true)} />;
+    if (id === "nickotine") return <NickotineSynth />;
     if (id === "explorer") return <ExplorerApp />;
     if (id === "settings") return <SettingsApp />;
     if (id === "browser") return <BrowserApp />;
