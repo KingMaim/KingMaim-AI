@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(NICKOTINE_SYNTH VERSION 0.1.0 LANGUAGES CXX)
+project(NICKOTINE_SYNTH VERSION 0.1.0 LANGUAGES C CXX)
 
 include(FetchContent)
 FetchContent_Declare(JUCE
@@ -14,7 +14,7 @@ juce_add_plugin(NICKOTINE_SYNTH
   PLUGIN_MANUFACTURER_CODE KngM
   PLUGIN_CODE Nkts
   PRODUCT_NAME "NICK'OTINE-SYNTH"
-  DESCRIPTION "NICK'OTINE-SYNTH professional wavetable instrument"
+  DESCRIPTION "NICK'OTINE-SYNTH dual-oscillator synthesizer"
   FORMATS VST3 Standalone
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
@@ -22,6 +22,8 @@ juce_add_plugin(NICKOTINE_SYNTH
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   COPY_PLUGIN_AFTER_BUILD FALSE)
+
+juce_generate_juce_header(NICKOTINE_SYNTH)
 
 target_sources(NICKOTINE_SYNTH PRIVATE
   Source/PluginProcessor.cpp

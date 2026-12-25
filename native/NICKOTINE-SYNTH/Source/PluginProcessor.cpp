@@ -14,17 +14,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout NickotineSynthAudioProcessor
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
     p.push_back (std::make_unique<Choice> ("wave", "Waveform", juce::StringArray { "Sine", "Saw", "Square", "Triangle" }, 1));
     p.push_back (std::make_unique<Float> ("cutoff", "Filter Cutoff", juce::NormalisableRange<float> (80.0f, 18000.0f, 1.0f, 0.35f), 5200.0f));
-    p.push_back (std::make_unique<Float> ("resonance", "Resonance", 0.1f, 18.0f, 0.01f, 0.5f, 3.0f));
-    p.push_back (std::make_unique<Float> ("attack", "Attack", 0.001f, 3.0f, 0.001f, 0.5f, 0.02f));
-    p.push_back (std::make_unique<Float> ("decay", "Decay", 0.001f, 3.0f, 0.001f, 0.5f, 0.28f));
-    p.push_back (std::make_unique<Float> ("sustain", "Sustain", 0.0f, 1.0f, 0.001f, 1.0f, 0.68f));
-    p.push_back (std::make_unique<Float> ("release", "Release", 0.01f, 5.0f, 0.01f, 0.5f, 0.42f));
-    p.push_back (std::make_unique<Float> ("detune", "Unison Detune", 0.0f, 40.0f, 0.1f, 1.0f, 7.0f));
-    p.push_back (std::make_unique<Float> ("master", "Master", 0.0f, 1.0f, 0.001f, 1.0f, 0.72f));
+    p.push_back (std::make_unique<Float> ("resonance", "Resonance", juce::NormalisableRange<float> (0.1f, 10.0f, 0.01f, 0.5f), 3.0f));
+    p.push_back (std::make_unique<Float> ("attack", "Attack", juce::NormalisableRange<float> (0.001f, 3.0f, 0.001f, 0.5f), 0.02f));
+    p.push_back (std::make_unique<Float> ("decay", "Decay", juce::NormalisableRange<float> (0.001f, 3.0f, 0.001f, 0.5f), 0.28f));
+    p.push_back (std::make_unique<Float> ("sustain", "Sustain", juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f, 1.0f), 0.68f));
+    p.push_back (std::make_unique<Float> ("release", "Release", juce::NormalisableRange<float> (0.01f, 5.0f, 0.01f, 0.5f), 0.42f));
+    p.push_back (std::make_unique<Float> ("detune", "Unison Detune", juce::NormalisableRange<float> (0.0f, 40.0f, 0.1f, 1.0f), 7.0f));
+    p.push_back (std::make_unique<Float> ("master", "Master", juce::NormalisableRange<float> (0.0f, 1.0f, 0.001f, 1.0f), 0.72f));
     return { p.begin(), p.end() };
 }
 
-void NickotineSynthAudioProcessor::prepareToPlay (double sampleRate, int)
+void NickotineSynthAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
     juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32> (samplesPerBlock), static_cast<juce::uint32> (getTotalNumOutputChannels()) };

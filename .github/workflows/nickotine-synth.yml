@@ -1,5 +1,9 @@
 name: NICK'OTINE-SYNTH native build
 
+concurrency:
+  group: nickotine-native-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -9,11 +13,12 @@ on:
 
 jobs:
   build:
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
-    runs-on: \${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Linux audio and GUI build dependencies
@@ -25,3 +30,11 @@ jobs:
         run: cmake -S native/NICKOTINE-SYNTH -B native/NICKOTINE-SYNTH/build -DCMAKE_BUILD_TYPE=Release
       - name: Build VST3 and standalone
         run: cmake --build native/NICKOTINE-SYNTH/build --config Release --parallel 2
+
+      - name: Upload native build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NICKOTINE-SYNTH-${{ matrix.os }}
+          path: native/NICKOTINE-SYNTH/build/NICKOTINE_SYNTH_artefacts/Release/
+          if-no-files-found: error
+          retention-days: 30

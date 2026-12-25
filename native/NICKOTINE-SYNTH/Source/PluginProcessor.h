@@ -1,4 +1,10 @@
 #pragma once
+
+#include <array>
+#include <cmath>
+#include <memory>
+#include <vector>
+
 #include <JuceHeader.h>
 
 class NickotineSynthAudioProcessor final : public juce::AudioProcessor

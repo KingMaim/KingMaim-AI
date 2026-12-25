@@ -8,7 +8,7 @@ NickotineSynthAudioProcessorEditor::NickotineSynthAudioProcessorEditor (Nickotin
     title.setFont (juce::Font (juce::FontOptions (24.0f, juce::Font::bold)));
     title.setColour (juce::Label::textColourId, juce::Colour (0xffeaf0ff));
     addAndMakeVisible (title);
-    subtitle.setText ("KINGMAIM  /  WAVETABLE SOUND LAB", juce::dontSendNotification);
+    subtitle.setText ("KINGMAIM  /  DUAL OSCILLATOR SYNTH", juce::dontSendNotification);
     subtitle.setColour (juce::Label::textColourId, juce::Colour (0xff70d5e5));
     subtitle.setFont (juce::Font (juce::FontOptions (10.0f)));
     addAndMakeVisible (subtitle);

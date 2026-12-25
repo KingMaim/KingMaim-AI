@@ -13,7 +13,7 @@ import NickotineSynth from "./components/NickotineSynth";
 
 const APPS = [
   { id: "kingmaim", name: "KingMaim-AI", icon: Crown, color: "gold", description: "Your personal AI assistant" },
-  { id: "nickotine", name: "NICK'OTINE-SYNTH", icon: Music2, color: "cyan", description: "Professional music synthesizer" },
+  { id: "nickotine", name: "NICK'OTINE-SYNTH", icon: Music2, color: "cyan", description: "Browser-based dual-oscillator sound lab" },
   { id: "explorer", name: "File Explorer", icon: Folder, color: "blue", description: "Browse your virtual files" },
   { id: "browser", name: "NDY Browser", icon: Chrome, color: "cyan", description: "Explore the web" },
   { id: "settings", name: "Settings", icon: Settings, color: "slate", description: "Personalize NDY-OS" },
@@ -100,11 +100,28 @@ function KingMaimApp({ user, onSignIn }) {
     setBusy(true);
     try {
       const { puter } = await import("@heyputer/puter.js");
-      const answer = await puter.ai.chat(transcript, false, { model: "perplexity/sonar" });
+      const response = await puter.ai.chat(transcript, false, {
+        model: "perplexity/sonar",
+        stream: true
+      });
+      let content = "";
       setPuterReady(true);
-      const raw = answer?.message?.content ?? answer?.content ?? answer?.text ?? answer;
-      const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p) => p.text || "").join("\n") : JSON.stringify(raw);
-      setMessages((old) => [...old, { role: "assistant", content }]);
+      setMessages((old) => [...old, { role: "assistant", content: "" }]);
+      for await (const part of response) {
+        if (part?.type === "error") {
+          throw new Error(part.message || "The AI stream returned an error.");
+        }
+        if (part?.type !== "text" || typeof part.text !== "string" || !part.text) continue;
+        content += part.text;
+        setMessages((old) => old.map((message, index) =>
+          index === old.length - 1 && message.role === "assistant"
+            ? { ...message, content }
+            : message
+        ));
+      }
+      if (!content.trim()) {
+        throw new Error("The AI service returned an empty response.");
+      }
       await persistExchange(prompt, content);
     } catch (error) {
       setMessages((old) => [...old, { role: "assistant", content: "I couldn't connect to the AI service. Please try again, and complete any Puter sign-in prompt if one appears." }]);
@@ -156,7 +173,7 @@ function ExplorerApp() {
 function SettingsApp() {
   const [accent, setAccent] = useState("Gold");
   const [dark, setDark] = useState(true);
-  return <div className="settings-app"><aside><div className="settings-user"><span><UserRound size={20} /></span><b>NDY User</b><small>Local virtual account</small></div>{["System", "Personalization", "Apps", "Accounts", "Privacy & security", "Windows Update"].map((x) => <button key={x} className={x === "Personalization" ? "selected" : ""}><Settings size={14} />{x}</button>)}</aside><section><span className="settings-eyebrow">PERSONALIZATION</span><h2>Make NDY-OS yours</h2><p>Customize the look and feel of your virtual desktop.</p><div className="settings-card"><b>Choose your mode</b><div className="mode-options"><button className={dark ? "chosen" : ""} onClick={() => setDark(true)}><span className="mode-preview dark-preview"></span>Dark</button><button className={!dark ? "chosen" : ""} onClick={() => setDark(false)}><span className="mode-preview light-preview"></span>Light</button></div></div><div className="settings-card"><b>Accent color</b><div className="accent-options">{["Gold", "Blue", "Violet", "Emerald"].map((x) => <button key={x} className={"accent-" + x.toLowerCase() + (accent === x ? " chosen" : "")} onClick={() => setAccent(x)} aria-label={x}></button>)}</div><small>Selected: {accent}</small></div><div className="settings-card"><b>About NDY-OS</b><p>NDY-OS Virtual Desktop · Version 1.0 · Web edition</p></div></section></div>;
+  return <div className="settings-app"><aside><div className="settings-user"><span><UserRound size={20} /></span><b>NDY User</b><small>Local virtual account</small></div>{["System", "Personalization", "Apps", "Accounts", "Privacy & security", "Windows Update"].map((x) => <button key={x} className={x === "Personalization" ? "selected" : ""}><Settings size={14} />{x}</button>)}</aside><section><span className="settings-eyebrow">PERSONALIZATION</span><h2>Make NDY-OS yours</h2><p>Customize the look and feel of your virtual desktop.</p><div className="settings-card"><b>Choose your mode</b><div className="mode-options"><button className={dark ? "chosen" : ""} onClick={() => setDark(true)}><span className="mode-preview dark-preview"></span>Dark</button><button className={!dark ? "chosen" : ""} onClick={() => setDark(false)}><span className="mode-preview light-preview"></span>Light</button></div></div><div className="settings-card"><b>Accent color</b><div className="accent-options">{["Gold", "Blue", "Violet", "Emerald"].map((x) => <button key={x} className={"accent-" + x.toLowerCase() + (accent === x ? " chosen" : "")} onClick={() => setAccent(x)} aria-label={x}></button>)}</div><small>Selected: {accent}</small></div><div className="settings-card"><b>About NDY-OS</b><p>NDY-OS Virtual Desktop · Preview build · Web edition</p></div></section></div>;
 }
 
 function BrowserApp() {
@@ -242,9 +259,13 @@ export default function Home() {
     try {
       const result = authMode === "signin"
         ? await supabase.current.auth.signInWithPassword({ email, password })
-        : await supabase.current.auth.signUp({ email, password });
+        : await supabase.current.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin }
+          });
       setAuthMessage(result.error?.message || (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
-      if (!result.error && authMode === "signin") setAuthOpen(false);
+      if (!result.error && result.data?.session) setAuthOpen(false);
     } catch (error) {
       setAuthMessage(error?.message || "Authentication failed. Please try again.");
     } finally {

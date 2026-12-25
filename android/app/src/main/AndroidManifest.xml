@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="KingMaim AI"
+        android:label="NDY-OS"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
