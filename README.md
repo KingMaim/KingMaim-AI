@@ -100,4 +100,4 @@ The Android project is a WebView wrapper that loads the hosted NDY-OS web applic
 
 The virtual desktop and app windows are implemented, but File Explorer, Photos, Media Player, Recycle Bin, and parts of Settings are still front-end prototypes rather than full operating-system services. Notepad content is currently temporary and does not persist after its window is closed or the page reloads. The browser launcher opens a site in a new browser tab rather than embedding a full browser.
 
-Next work: persistent virtual files and settings, richer app functionality, model selection/streaming, and end-to-end deployment verification.
+Next work: persistent virtual files and settings, richer app functionality, research citations, voice and file workflows, end-to-end browser testing, and signed Android distribution.
