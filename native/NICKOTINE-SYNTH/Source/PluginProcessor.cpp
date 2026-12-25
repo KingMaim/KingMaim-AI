@@ -27,6 +27,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout NickotineSynthAudioProcessor
 void NickotineSynthAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     currentSampleRate = sampleRate;
+    juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32> (samplesPerBlock), static_cast<juce::uint32> (getTotalNumOutputChannels()) };
+    filterLeft.prepare (spec);
+    filterRight.prepare (spec);
+    filterLeft.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+    filterRight.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+    filterLeft.reset();
+    filterRight.reset();
     for (auto& voice : voices) voice = {};
 }
 
@@ -75,6 +82,11 @@ void NickotineSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     const auto decay = parameters.getRawParameterValue ("decay")->load();
     const auto sustain = parameters.getRawParameterValue ("sustain")->load();
     const auto release = parameters.getRawParameterValue ("release")->load();
+    const auto resonance = parameters.getRawParameterValue ("resonance")->load();
+    filterLeft.setCutoffFrequency (cutoff);
+    filterRight.setCutoffFrequency (cutoff);
+    filterLeft.setResonance (juce::jlimit (0.1f, 10.0f, resonance));
+    filterRight.setResonance (juce::jlimit (0.1f, 10.0f, resonance));
     const auto attackStep = 1.0f / juce::jmax (1.0f, static_cast<float> (attack * currentSampleRate));
     const auto decayStep = (1.0f - sustain) / juce::jmax (1.0f, static_cast<float> (decay * currentSampleRate));
     const auto releaseStep = 1.0f / juce::jmax (1.0f, static_cast<float> (release * currentSampleRate));
@@ -113,8 +125,10 @@ void NickotineSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
             mixed += nextSample (voice, cutoff, detune, waveform);
         }
         const auto value = mixed * master * 0.18f;
-        for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-            buffer.setSample (channel, sample, value);
+        if (buffer.getNumChannels() > 0)
+            buffer.setSample (0, sample, filterLeft.processSample (0, value));
+        if (buffer.getNumChannels() > 1)
+            buffer.setSample (1, sample, filterRight.processSample (0, value));
     }
 }
 
