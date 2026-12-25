@@ -259,9 +259,13 @@ export default function Home() {
     try {
       const result = authMode === "signin"
         ? await supabase.current.auth.signInWithPassword({ email, password })
-        : await supabase.current.auth.signUp({ email, password });
+        : await supabase.current.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin }
+          });
       setAuthMessage(result.error?.message || (authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : "Signed in."));
-      if (!result.error && authMode === "signin") setAuthOpen(false);
+      if (!result.error && result.data?.session) setAuthOpen(false);
     } catch (error) {
       setAuthMessage(error?.message || "Authentication failed. Please try again.");
     } finally {
