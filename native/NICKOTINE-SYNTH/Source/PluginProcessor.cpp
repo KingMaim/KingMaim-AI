@@ -24,7 +24,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NickotineSynthAudioProcessor
     return { p.begin(), p.end() };
 }
 
-void NickotineSynthAudioProcessor::prepareToPlay (double sampleRate, int)
+void NickotineSynthAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
     juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32> (samplesPerBlock), static_cast<juce::uint32> (getTotalNumOutputChannels()) };
