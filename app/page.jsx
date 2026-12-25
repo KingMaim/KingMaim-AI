@@ -100,11 +100,28 @@ function KingMaimApp({ user, onSignIn }) {
     setBusy(true);
     try {
       const { puter } = await import("@heyputer/puter.js");
-      const answer = await puter.ai.chat(transcript, false, { model: "perplexity/sonar" });
+      const response = await puter.ai.chat(transcript, false, {
+        model: "perplexity/sonar",
+        stream: true
+      });
+      let content = "";
       setPuterReady(true);
-      const raw = answer?.message?.content ?? answer?.content ?? answer?.text ?? answer;
-      const content = typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map((p) => p.text || "").join("\n") : JSON.stringify(raw);
-      setMessages((old) => [...old, { role: "assistant", content }]);
+      setMessages((old) => [...old, { role: "assistant", content: "" }]);
+      for await (const part of response) {
+        if (part?.error) {
+          throw new Error(part.error.message || "The AI stream returned an error.");
+        }
+        if (typeof part?.text !== "string" || !part.text) continue;
+        content += part.text;
+        setMessages((old) => old.map((message, index) =>
+          index === old.length - 1 && message.role === "assistant"
+            ? { ...message, content }
+            : message
+        ));
+      }
+      if (!content.trim()) {
+        throw new Error("The AI service returned an empty response.");
+      }
       await persistExchange(prompt, content);
     } catch (error) {
       setMessages((old) => [...old, { role: "assistant", content: "I couldn't connect to the AI service. Please try again, and complete any Puter sign-in prompt if one appears." }]);
