@@ -162,7 +162,7 @@ export default function NickotineSynth() {
     <div className="nickotine">
       <header className="ns-topbar">
         <div className="ns-brand"><span className="ns-logo"><Waves size={21} /></span><div><strong>NICK'OTINE-SYNTH</strong><small>DUAL OSCILLATOR SOUND LAB <i>•</i> v0.1</small></div></div>
-        <div className="ns-top-actions"><span className="ns-live"><i /> AUDIO ENGINE READY</span><button title="Help"><CircleHelp size={16} /></button><button title="Export preset" onClick={exportPreset}><Download size={16} /></button></div>
+        <div className="ns-top-actions"><span className="ns-live"><i /> AUDIO ENGINE ON DEMAND</span><button title="Help"><CircleHelp size={16} /></button><button title="Export preset" onClick={exportPreset}><Download size={16} /></button></div>
       </header>
       <div className="ns-toolbar"><div className="ns-preset"><span>PRESET</span><select value={preset} onChange={(e) => loadPreset(e.target.value)}>{Object.keys(PRESETS).map((name) => <option key={name}>{name}</option>)}</select><ChevronDown size={13} /></div><button onClick={() => loadPreset("Neon Glass")}><RotateCcw size={13} /> INIT</button><button onClick={exportPreset}><Save size={13} /> EXPORT PRESET</button><span className="ns-toolbar-spacer" /><span className="ns-mode"><Sparkles size={13} /> EASY MODE</span></div>
       <main className="ns-main">
@@ -180,7 +180,7 @@ export default function NickotineSynth() {
         </div>
         <section className="ns-keyboard"><div className="ns-section-head"><div><span className="ns-eyebrow">05 / PERFORMANCE</span><h3>Play the instrument</h3></div><span className="ns-chip"><KeyboardMusic size={12} /> QWERTY + TOUCH READY</span></div><div className="ns-keys">{Array.from({ length: 17 }, (_, i) => { const note = 60 + i; const black = [1,3,6,8,10,13,15].includes(i); return <button key={note} className={(black ? "ns-black" : "ns-white") + (activeNotes.includes(note) ? " ns-key-active" : "")} onPointerDown={(e) => { e.preventDefault(); noteOn(note); }} onPointerUp={() => noteOff(note)} onPointerLeave={() => noteOff(note)} onPointerCancel={() => noteOff(note)} aria-label={NOTES[note % 12] + " " + (Math.floor(note / 12) - 1)}>{!black && <span>{NOTES[note % 12]}</span>}</button>; })}</div><p className="ns-hint"><Power size={12} /> Tap a key or use your keyboard: A W S E D F T G Y H U J K O L P ;</p></section>
       </main>
-      <footer className="ns-footer"><span><i /> ENGINE IDLE / READY</span><span>44.1 kHz <b>•</b> POLYPHONIC <b>•</b> 2 OSCILLATORS</span><span>NICK'OTINE-SYNTH <b>—</b> A KINGMAIM CREATION</span></footer>
+      <footer className="ns-footer"><span><i /> ENGINE IDLE / ON DEMAND</span><span>44.1 kHz <b>•</b> POLYPHONIC <b>•</b> 2 OSCILLATORS</span><span>NICK'OTINE-SYNTH <b>—</b> A KINGMAIM CREATION</span></footer>
     </div>
   );
 }
