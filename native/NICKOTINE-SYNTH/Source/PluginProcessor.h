@@ -40,6 +40,7 @@ private:
     static constexpr int voiceCount = 16;
     std::array<Voice, voiceCount> voices {};
     double currentSampleRate = 44100.0;
+    juce::dsp::StateVariableTPTFilter<float> filterLeft, filterRight;
     float nextSample (Voice&, float cutoff, float detune, int waveform);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NickotineSynthAudioProcessor)
 };
