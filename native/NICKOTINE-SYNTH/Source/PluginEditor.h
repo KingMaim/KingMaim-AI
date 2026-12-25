@@ -13,6 +13,7 @@ private:
     juce::ComboBox waveform;
     juce::Slider cutoff, resonance, attack, decay, sustain, release, detune, master;
     juce::Label title, subtitle;
+    juce::OwnedArray<juce::Label> labels;
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> waveAttachment;
     std::unique_ptr<Attachment> cutoffAttachment, resonanceAttachment, attackAttachment, decayAttachment, sustainAttachment, releaseAttachment, detuneAttachment, masterAttachment;
