@@ -60,17 +60,20 @@ Puter.js does not require you to create or store a Perplexity API key. When you 
 
 The development server needs to run on a computer or hosted development environment. For a simple phone-only setup, deploy the repository to a hosting service such as Vercel (see below), then open the deployed website in Chrome. You can use Chrome's **Add to Home screen** option to make it feel app-like.
 
-## Deploy it online with Vercel
+## Production deployment on Render
 
-1. Sign in to https://vercel.com/ using GitHub.
-2. Choose **Add New → Project**, then import `KingMaim/KingMaim-AI`.
-3. Keep the detected framework as **Next.js**.
-4. Add these environment variables in the Vercel project settings:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-5. Deploy.
-6. In Supabase **Authentication → URL Configuration**, add your Vercel production URL as the Site URL and an allowed redirect URL.
-7. Open the deployed URL and test account creation, sign-in, a Puter AI request, and chat-history saving.
+The connected production service is deployed from the `main` branch at:
+
+https://kingmaim-ai.onrender.com
+
+Render is configured to build with `npm install && npm run build` and start with `npm start`. The service uses these public browser environment variables:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+In Supabase **Authentication → URL Configuration**, set the Site URL to `https://kingmaim-ai.onrender.com` and add that URL to the allowed Redirect URLs. For local development, add `http://localhost:3000` as an additional redirect URL.
+
+Render's free web-service plan can spin down after inactivity; the first request after sleep may take longer while the service wakes.
 
 Do not add a Perplexity API key or a Supabase service-role key to the frontend environment.
 
@@ -80,6 +83,18 @@ Do not add a Perplexity API key or a Supabase service-role key to the frontend e
 - `npm run lint` — run ESLint
 - `npm run build` — create a production build
 - `npm start` — serve the production build (after `npm run build`)
+
+## NICK'OTINE-SYNTH
+
+The NDY-OS launcher includes a browser-based Web Audio sound lab with dual detuned oscillators, selectable basic waveforms, filter controls, ADSR amplitude controls, convolution reverb, QWERTY/touch keyboard input, and JSON preset export.
+
+A separate native JUCE project lives in `native/NICKOTINE-SYNTH` and targets VST3 plus a standalone desktop app. The current native engine is an early playable foundation with 16-voice MIDI input, two detuned oscillators, waveform selection, filter controls, ADSR-style amplitude shaping, and host state serialization. It is not yet a full Vital-style wavetable instrument; wavetable frame editing, modulation routing, mature effects, oversampling, and preset management remain future engineering work.
+
+The native GitHub Actions workflow builds Windows, macOS, and Linux artifacts. Only distribute a platform build after its workflow job completes successfully and the artifact has been tested on that platform.
+
+## Android package
+
+The Android project is a WebView wrapper that loads the hosted NDY-OS web application. It is not a fully native implementation of the desktop environment. The APK workflow creates a debug APK artifact; a signed release APK/AAB and Play Store release process are separate steps.
 
 ## Current limitations / next milestones
 
